@@ -7,6 +7,34 @@ const BORDER = "#2a2a2a";
 const INPUT_ID = "hf-upload";
 const MAX_OUTPUT_PX = 8000; // cap to avoid OOM
 
+const PRESETS = [
+  {
+    name: "Low Res Rescue",
+    desc: "Smooth out artifacts from small/compressed source images",
+    settings: { upscale: 4, blur: 1.5, toneQuantize: 40, toneThreshold: 140 },
+  },
+  {
+    name: "Balanced",
+    desc: "Good general starting point for most images",
+    settings: { upscale: 3, blur: 0.5, toneQuantize: 30, toneThreshold: 160 },
+  },
+  {
+    name: "Reduce Islands",
+    desc: "Aggressively merge similar tones to cut down layer island count",
+    settings: { upscale: 3, blur: 1, toneQuantize: 60, toneThreshold: 130 },
+  },
+  {
+    name: "Sharp Lines",
+    desc: "Preserve hard edges — good for logos or flat graphics",
+    settings: { upscale: 3, blur: 0, toneQuantize: 10, toneThreshold: 190 },
+  },
+  {
+    name: "Max Detail",
+    desc: "Upscale only, no smoothing or quantizing",
+    settings: { upscale: 4, blur: 0, toneQuantize: 0, toneThreshold: 160 },
+  },
+];
+
 function Slider({ label, value, min, max, step, onChange, unit = "", description }) {
   return (
     <div style={{ marginBottom: 18 }}>
@@ -101,7 +129,9 @@ export default function App() {
   const [info, setInfo]          = useState(null);
   const [logs, setLogs]          = useState([]);
   const [settings, setSettings]  = useState({ upscale: 3, blur: 0.5, toneQuantize: 30, toneThreshold: 160 });
-  const set = (k, v) => setSettings(s => ({ ...s, [k]: v }));
+  const [activePreset, setActivePreset] = useState("Balanced");
+  const set = (k, v) => { setSettings(s => ({ ...s, [k]: v })); setActivePreset(null); };
+  const applyPreset = (preset) => { setSettings(preset.settings); setActivePreset(preset.name); };
 
   const addLog = useCallback((msg) => {
     setLogs(l => [...l.slice(-6), `${new Date().toLocaleTimeString()} ${msg}`]);
@@ -224,6 +254,21 @@ export default function App() {
       {info && (
         <div style={{ display: "grid", gridTemplateColumns: "250px 1fr", gap: 14 }}>
           <div style={{ background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 8, padding: 16 }}>
+            <div style={{ fontSize: 10, color: "#555", letterSpacing: 2, marginBottom: 10 }}>PRESETS</div>
+            <div style={{ marginBottom: 16 }}>
+              {PRESETS.map(p => (
+                <button key={p.name} onClick={() => applyPreset(p)} title={p.desc} style={{
+                  display: "block", width: "100%", textAlign: "left", padding: "6px 10px", marginBottom: 4,
+                  background: activePreset === p.name ? "#0a1f0a" : "transparent",
+                  color: activePreset === p.name ? ACCENT : "#666",
+                  border: `1px solid ${activePreset === p.name ? ACCENT : BORDER}`,
+                  borderRadius: 5, fontSize: 10, fontFamily: "monospace", cursor: "pointer",
+                }}>
+                  <div style={{ fontWeight: activePreset === p.name ? 700 : 400 }}>{p.name}</div>
+                  <div style={{ fontSize: 9, color: "#444", marginTop: 2 }}>{p.desc}</div>
+                </button>
+              ))}
+            </div>
             <div style={{ fontSize: 10, color: "#555", letterSpacing: 2, marginBottom: 16 }}>SETTINGS</div>
             <Slider label="UPSCALE" value={settings.upscale} min={1} max={4} step={1} unit="x" onChange={v => set("upscale", v)} description="3x recommended for smooth mesh." />
             <Slider label="EDGE BLUR" value={settings.blur} min={0} max={3} step={0.25} unit="px" onChange={v => set("blur", v)} description="Smooths aliased color edges." />
@@ -242,7 +287,7 @@ export default function App() {
             <button onClick={() => setCompare(c => !c)} disabled={!processed} style={{ display: "block", width: "100%", padding: "7px 0", marginBottom: 7, background: "transparent", color: compare ? ACCENT : "#555", border: `1px solid ${compare ? ACCENT : BORDER}`, borderRadius: 6, fontSize: 10, fontFamily: "monospace", letterSpacing: 1, cursor: "pointer" }}>
               {compare ? "◀ ORIGINAL" : "COMPARE"}
             </button>
-            <button onClick={() => { setImgEl(null); setOrigURL(null); setProc(null); setInfo(null); setError(null); setLogs([]); }} style={{ display: "block", width: "100%", padding: "6px 0", background: "transparent", color: "#444", border: `1px solid ${BORDER}`, borderRadius: 6, fontSize: 10, fontFamily: "monospace", cursor: "pointer" }}>
+            <button onClick={() => { setImgEl(null); setOrigURL(null); setProc(null); setInfo(null); setError(null); setLogs([]); setActivePreset("Balanced"); setSettings({ upscale: 3, blur: 0.5, toneQuantize: 30, toneThreshold: 160 }); }} style={{ display: "block", width: "100%", padding: "6px 0", background: "transparent", color: "#444", border: `1px solid ${BORDER}`, borderRadius: 6, fontSize: 10, fontFamily: "monospace", cursor: "pointer" }}>
               CLEAR
             </button>
           </div>
